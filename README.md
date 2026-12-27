@@ -13,7 +13,7 @@ Native Simulator captures with synthetic diary data. See the [BoardUI-inspired n
 - **Today at a glance:** nutrient-coverage and calorie rings, plus protein, carbohydrate, and fat progress bars.
 - **34 tracked nutrients:** macros, vitamins, minerals, fiber, choline, and omega-3, with editable targets. Tap a nutrient to see how much each logged food contributed.
 - **Visible daily gaps:** surface unmet reported targets and ask the assistant for foods that could help close them.
-- **Conversational logging:** describe or dictate a meal, review the proposed foods and portions, then confirm to log it.
+- **Conversational logging:** tap the waveform on Today to speak, or hold for typing and barcode scanning. Review the transcript or send it straight to chat. Confirm the proposed foods and portions before they enter the diary.
 - **Barcode scanning:** native camera lookup of packaged foods through Open Food Facts. Scan successive ingredients into one meal draft, adjust each portion, and log them together as a named meal. Mix scans with database foods and optionally save the meal for reuse.
 - **Nutrition-label photos:** photograph a Nutrition Facts panel or choose an existing photo to prefill a custom food. Review the extracted serving, calories, and nutrient amounts before saving.
 - **Measurement conversion:** enter grams, ounces, pounds, kilograms, or available food-specific measures such as cups, tablespoons, slices, and pieces. See the gram equivalent while calories and nutrients update.
@@ -27,13 +27,16 @@ The JavaScript in this repository implements the optional server-side AI backend
 
 ## Run the iOS app
 
-You need macOS, Xcode with an iOS SDK, and an Apple signing team to run on a physical iPhone. The minimum deployment target is **iOS 17**. Node.js is only needed to work on the backend or regenerate shared nutrition data.
+You need an Apple silicon Mac, CMake, Xcode with an iOS SDK, and an Apple signing team to run on a physical iPhone. The minimum deployment target is **iOS 17**. Node.js is only needed to work on the backend or regenerate shared nutrition data.
 
 ```sh
 git clone https://github.com/kggreco11/nutrient.git
 cd nutrient
+scripts/prepare-voice.sh
 open ios/App/App.xcodeproj
 ```
+
+The one-time [voice setup](docs/voice-input-checks.md) builds whisper.cpp for arm64 iOS and Simulator and verifies the bundled English model. The generated library and weights stay out of Git.
 
 In Xcode:
 
@@ -143,7 +146,7 @@ Issues and pull requests are welcome. Include reproduction steps for bugs, keep 
 
 ## iPhone design directions
 
-The [design review](design/2026-10-31/research.md) compares three directions inspired by Kevin’s [photography](https://kevingreco.me/photography): **Field**, **Slate**, and **Golden**. The native SwiftUI app has since evolved to a BoardUI-inspired treatment with bundled Instrument Sans typography, neutral light/dark panels, readable food rows, nutrient filters, and a fixed meal confirmation action. Scan, Log food and Speak remain available in the daily action dock, with visible Trends/Library routes and no bottom navigation tabs.
+The [design review](design/2026-10-31/research.md) compares three directions inspired by Kevin’s [photography](https://kevingreco.me/photography): **Field**, **Slate**, and **Golden**. The native SwiftUI app has since evolved to a BoardUI-inspired treatment with bundled Instrument Sans typography, neutral light/dark panels, readable food rows, nutrient filters, and a fixed meal confirmation action. The waveform button provides voice, typing and scanning on Today. Trends and Library remain visible in the header.
 
 ![Three iPhone design directions](design/2026-10-31/personal-directions.jpg)
 

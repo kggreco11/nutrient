@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BDCC00000000000000000002 /* VoiceLicenses.txt in Resources */ = {isa = PBXBuildFile; fileRef = ADCC00000000000000000002 /* VoiceLicenses.txt */; };
+		BDCC00000000000000000001 /* Voice/MealVoice.bin in Resources */ = {isa = PBXBuildFile; fileRef = ADCC00000000000000000001 /* Voice/MealVoice.bin */; };
+		BDCC00000000000000000000 /* Voice/whisper.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = ADCC00000000000000000000 /* Voice/whisper.xcframework */; };
 		D3772C45A2054DB2BDA18B4E /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = E7F4F5611033422AAFBFC6CB /* Fonts */; };
 		15C9FB15D59540FF8CFD7FD4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8BF21A44BC7F4AD99F69D036 /* PrivacyInfo.xcprivacy */; };
 		3DCA44BFD1D946EFB978A128 /* NativeBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1493643561904845AC3AB6FE /* NativeBackend.swift */; };
@@ -22,6 +25,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		ADCC00000000000000000002 /* VoiceLicenses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "VoiceLicenses.txt"; sourceTree = "<group>"; };
+		ADCC00000000000000000001 /* Voice/MealVoice.bin */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Voice/MealVoice.bin"; sourceTree = "<group>"; };
+		ADCC00000000000000000000 /* Voice/whisper.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = "Voice/whisper.xcframework"; sourceTree = "<group>"; };
 		E7F4F5611033422AAFBFC6CB /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
 		1493643561904845AC3AB6FE /* NativeBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBackend.swift; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -43,6 +49,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BDCC00000000000000000000 /* Voice/whisper.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -52,6 +59,9 @@
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
+				ADCC00000000000000000002 /* VoiceLicenses.txt */,
+				ADCC00000000000000000001 /* Voice/MealVoice.bin */,
+				ADCC00000000000000000000 /* Voice/whisper.xcframework */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -148,6 +158,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BDCC00000000000000000002 /* VoiceLicenses.txt in Resources */,
+				BDCC00000000000000000001 /* Voice/MealVoice.bin in Resources */,
 				D3772C45A2054DB2BDA18B4E /* Fonts in Resources */,
 				B0D3B72969DA458AB14697BD /* FoodDatabase.json in Resources */,
 				AFB45130833F499092856799 /* NativeSeed.json in Resources */,
