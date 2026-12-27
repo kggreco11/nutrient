@@ -661,15 +661,16 @@ struct NativeDayContext: Encodable {
   }
   func send(_ message: String, retry: Bool = false) async {
     guard !sending, !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+    if retry {
+      guard chatError != nil, history.last?.role == "user", history.last?.content == message else { return }
+    }
     sending = true
     chatError = nil
     state.pendingMeal = nil
-    if retry, let index = state.chatHistory?.lastIndex(where: { $0.role == "user" }) {
-      state.chatHistory = Array(history.prefix(index + 1))
-    } else {
+    if !retry {
       state.chatHistory = history + [NativeMessage(role: "user", content: message)]
+      draft = ""
     }
-    draft = ""
     save()
     defer { sending = false }
     do {

@@ -62,10 +62,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Nutrient uses your camera to scan package barcodes and look up their nutrition facts. Camera images are processed on this device.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Dictate a meal description into Nutrient. You review the transcript before sending it.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Use your microphone to dictate a food or meal description. Recording starts only when you tap Speak.</string>
+	<string>Record a meal when you tap Speak or the microphone. Audio stays on this iPhone. Only the message is sent to chat.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Fonts/InstrumentSans-Regular.ttf</string>

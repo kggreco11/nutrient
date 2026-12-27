@@ -444,20 +444,43 @@ struct NativeToday: View {
     } label: { Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44) }
       .accessibilityLabel("More options")
   }
+  private func openChat(speaking: Bool) {
+    store.startChatDictation = speaking
+    store.showingChat = true
+  }
+
   private var captureActions: some View {
-    (typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: 8))
-      : AnyLayout(HStackLayout(spacing: 8))) {
-      Button { scan = true } label: { Label("Scan", systemImage: "barcode.viewfinder") }
-        .buttonStyle(NutrientCaptureStyle())
-      Button { store.showingChat = true } label: { Label("Log food", systemImage: "plus") }
-        .buttonStyle(NutrientCaptureStyle(primary: true))
-      Button {
-        store.startChatDictation = true
-        store.showingChat = true
-      } label: { Label("Speak", systemImage: "mic") }.buttonStyle(NutrientCaptureStyle())
-    }.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8).frame(maxWidth: 632)
-      .frame(maxWidth: .infinity).background(Color("FieldBackground"))
+    HStack {
+      Spacer()
+      Menu {
+        Button("Log food", systemImage: "bubble.left") { openChat(speaking: false) }
+        Button("Scan barcode", systemImage: "barcode.viewfinder") { scan = true }
+        Button("Speak", systemImage: "waveform") { openChat(speaking: true) }
+      } label: {
+        Image(systemName: "waveform")
+          .font(.system(size: 27, weight: .semibold))
+          .foregroundStyle(nutrientOnGreen)
+          .frame(width: 62, height: 62)
+          .background(nutrientGreen, in: Circle())
+          .shadow(color: Color.black.opacity(0.16), radius: 10, y: 5)
+          .contentShape(Circle())
+      } primaryAction: {
+        openChat(speaking: true)
+      }
+      .menuStyle(.button).buttonStyle(.plain)
+      .accessibilityLabel("Speak a meal")
+      .accessibilityHint("Tap to record. Hold for typing or barcode scanning.")
+      .accessibilityAction(named: "Log food") { openChat(speaking: false) }
+      .accessibilityAction(named: "Scan barcode") { scan = true }
+    }
+    .padding(.trailing, 20).padding(.top, 10).padding(.bottom, 12)
+    .frame(maxWidth: 632).frame(maxWidth: .infinity)
+    .background(Color("FieldBackground"))
+    .overlay(alignment: .top) {
+      LinearGradient(colors: [Color("FieldBackground").opacity(0), Color("FieldBackground")],
+        startPoint: .top, endPoint: .bottom)
+        .frame(height: 18).offset(y: -18).allowsHitTesting(false)
+    }
   }
 }
 struct NativeDailyGaps: View {
@@ -989,12 +1012,103 @@ private struct ChatViewportKey: PreferenceKey {
     value = max(value, nextValue())
   }
 }
+private struct VoiceRecordingBar: View {
+  @ObservedObject var voice: MealVoice
+  let canSend: Bool
+  let finish: (Bool) -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    Group {
+      if voice.phase != .listening {
+        HStack(spacing: FieldSpace.item) {
+          cancel
+          ProgressView().controlSize(.small).accessibilityHidden(true)
+          Text(voice.phase.rawValue).font(NutrientType.font(.body))
+          Spacer(minLength: 0)
+        }
+      } else if typeSize.isAccessibilitySize {
+        VStack(spacing: FieldSpace.item) {
+          meter.padding(.horizontal, FieldSpace.controls)
+          HStack {
+            cancel
+            Spacer()
+            finishButtons
+          }
+        }
+      } else {
+        HStack(spacing: FieldSpace.tight) {
+          cancel
+          meter
+          finishButtons
+        }
+      }
+    }
+    .padding(.horizontal, 6).padding(.vertical, typeSize.isAccessibilitySize ? 12 : 6)
+    .background(Color("FieldSurface"), in: RoundedRectangle(cornerRadius: 28))
+    .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Color("FieldRule")))
+    .padding(.horizontal, FieldSpace.controls).padding(.vertical, FieldSpace.item)
+  }
+
+  private var cancel: some View {
+    Button(role: .cancel) { voice.cancel() } label: {
+      Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
+        .foregroundStyle(Color("FieldInk")).frame(width: 44, height: 44).contentShape(Circle())
+    }.accessibilityLabel("Cancel recording")
+  }
+
+  @ViewBuilder private var finishButtons: some View {
+    Button { finish(false) } label: {
+      Text("Review").font(NutrientType.font(.subheadline, weight: .semibold))
+        .foregroundStyle(nutrientGreen).padding(.horizontal, 6).frame(minWidth: 44, minHeight: 44)
+    }.accessibilityLabel("Stop and review transcript")
+    if canSend {
+      Button { finish(true) } label: {
+        ChatActionIcon(symbol: "arrow.up")
+      }.accessibilityLabel("Stop and send message")
+    }
+  }
+
+  private var meter: some View {
+    TimelineView(.periodic(from: .now, by: reduceMotion ? 1 : 0.08)) { _ in
+      let reading = voice.meter
+      HStack(spacing: FieldSpace.item) {
+        Text(String(format: "0:%02d", reading.seconds))
+          .font(NutrientType.font(.subheadline, weight: .medium)).monospacedDigit()
+          .foregroundStyle(Color("FieldInk")).fixedSize()
+          .accessibilityLabel("Recording").accessibilityValue("\(reading.seconds) of 30 seconds")
+        Canvas { context, size in
+          let count = max(1, Int(size.width / 4))
+          let levels = reading.levels.suffix(count)
+          for i in 0..<count {
+            let j = i - (count - levels.count)
+            let level = j < 0 ? 0 : levels[levels.startIndex + j]
+            let height = 3 + CGFloat(level) * (size.height - 3)
+            let rect = CGRect(x: CGFloat(i) * 4, y: (size.height - height) / 2, width: 2.6, height: height)
+            context.fill(Path(roundedRect: rect, cornerRadius: 1.3), with: .color(nutrientGreen))
+          }
+        }.frame(height: 30).accessibilityHidden(true)
+      }
+    }
+  }
+}
+
+private struct ChatActionIcon: View {
+  let symbol: String
+  var body: some View {
+    Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
+      .foregroundStyle(nutrientOnGreen).frame(width: 38, height: 38)
+      .background(nutrientGreen, in: Circle()).frame(width: 44, height: 44).contentShape(Circle())
+  }
+}
+
 struct NativeChat: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @EnvironmentObject var store: NutrientStore
-  @StateObject private var speech = NativeDictation()
-  @State private var speechPrefix = ""
+  @Environment(\.scenePhase) private var scenePhase
+  @StateObject private var voice = MealVoice()
   @State private var scan = false
   @State private var search = false
   @FocusState private var focused: Bool
@@ -1031,17 +1145,17 @@ struct NativeChat: View {
                 Text(error).foregroundStyle(Color("FieldError"))
                 Button("Retry") {
                   Task {
-                    await store.send(
-                      store.history.last(where: { $0.role == "user" })?.content ?? "", retry: true)
+                    guard voice.phase == .idle, let last = store.history.last else { return }
+                    await store.send(last.content, retry: true)
                   }
-                }
+                }.disabled(voice.phase != .idle || store.sending)
               }
             }
             if !store.pending.isEmpty {
               NativeChatMealDraft(items: Binding(get: { store.pending }, set: {
                 store.state.pendingMeal = $0
                 store.save()
-              }))
+              })).disabled(voice.phase != .idle)
             }
             Color.clear.frame(height: 1).id("bottom")
           }.padding(FieldSpace.inset).background {
@@ -1137,16 +1251,21 @@ struct NativeChat: View {
                     .buttonStyle(.bordered).frame(minHeight: 44)
                 }.padding(.horizontal, FieldSpace.inset)
               }
-              composer
+              if voice.phase == .idle {
+                composer
+              } else {
+                VoiceRecordingBar(voice: voice, canSend: store.draft.isEmpty, finish: finishVoice)
+              }
             }.background(Color("FieldBackground"))
           }
       }
       .fieldSurface().fieldTitle("Log food")
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) { Button("Done") { voice.cancel(); dismiss() } }
         ToolbarItem(placement: .topBarTrailing) {
           Button {
             focused = false
+            voice.cancel()
             search = true
           } label: {
             Image(systemName: "magnifyingglass")
@@ -1155,29 +1274,82 @@ struct NativeChat: View {
       }
       .sheet(isPresented: $scan) { NativeScanSheet() }
       .sheet(isPresented: $search) { NativeFoodSearch() }
-      .onChange(of: speech.transcript) { _, text in store.draft = speechPrefix + text }
+      .onChange(of: scenePhase) { _, phase in
+        if phase == .background || (phase == .inactive && voice.phase != .requesting) {
+          voice.interrupt()
+        }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
+        .receive(on: RunLoop.main)) { _ in voice.interrupt() }
+      .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
+        .receive(on: RunLoop.main)) { note in
+          if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
+            voice.interrupt()
+          }
+        }
+      .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
+        .receive(on: RunLoop.main)) { note in
+          if voice.phase == .listening,
+            note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+            voice.interrupt()
+          }
+        }
       .onAppear {
         #if DEBUG
+          #if targetEnvironment(simulator)
+            if let fixture = NativeDesignFixture.argument("--design-fixture"),
+              ["voice", "voice-review", "voice-cancel"].contains(fixture) {
+              do {
+                try voice.loadFixture(FileManager.default.temporaryDirectory.appendingPathComponent("fixture.wav"))
+                if fixture == "voice-review" { finishVoice(send: false) }
+                if fixture == "voice-cancel" { voice.cancel() }
+              } catch { voice.error = error.localizedDescription }
+              return
+            }
+          #endif
           if NativeDesignFixture.argument("--design-fixture") == "reading" { return }
         #endif
         if store.startChatDictation {
           store.startChatDictation = false
-          focused = false
-          speechPrefix = store.draft.isEmpty ? "" : store.draft + " "
-          Task { await speech.start() }
+          if !store.sending { startVoice() }
         } else { focused = store.pending.isEmpty }
       }
-      .onDisappear { speech.stop() }
+      .onDisappear { voice.cancel() }
       .alert(
-        "Dictation",
-        isPresented: Binding(get: { speech.error != nil }, set: { if !$0 { speech.error = nil } })
+        "Voice input",
+        isPresented: Binding(get: { voice.error != nil }, set: { if !$0 { voice.error = nil } })
       ) {
-        Button("OK", role: .cancel) { speech.error = nil }
+        Button("OK", role: .cancel) { voice.error = nil }
       } message: {
-        Text(speech.error ?? "")
+        Text(voice.error ?? "")
       }
     }
   }
+
+  private func startVoice() {
+    focused = false
+    voice.start { text in
+      reviewTranscript(text)
+    }
+  }
+
+  private func reviewTranscript(_ text: String) {
+    store.draft += (store.draft.isEmpty ? "" : " ") + text
+    focused = true
+  }
+
+  private func finishVoice(send: Bool) {
+    voice.stop { text in
+      guard UIApplication.shared.applicationState == .active else { return }
+      if send && store.draft.isEmpty && !store.sending {
+        jumpRequest += 1
+        await store.send(text)
+      } else {
+        reviewTranscript(text)
+      }
+    }
+  }
+
   private func updateProximity() {
 
     // Content growth must not replace the reader's intent before history onChange runs.
@@ -1199,36 +1371,40 @@ struct NativeChat: View {
     HStack(alignment: .bottom, spacing: 8) {
       Button {
         focused = false
+        voice.cancel()
         scan = true
       } label: {
         Image(systemName: "barcode.viewfinder").frame(width: 44, height: 44)
       }.accessibilityLabel("Scan barcode")
-      TextField("What did you eat?", text: $store.draft, axis: .vertical).lineLimit(1...5).focused($focused)
-        .padding(.vertical, 12).accessibilityLabel("Message")
-      Button {
-        if speech.listening {
-          speech.stop()
-        } else {
-          speechPrefix = store.draft.isEmpty ? "" : store.draft + " "
-          Task { await speech.start() }
+      TextField("What did you eat?", text: Binding(
+        get: { store.draft },
+        set: { value in
+          if value != store.draft { voice.cancel() }
+          store.draft = value
         }
-      } label: {
-        Image(systemName: speech.listening ? "stop.circle.fill" : "mic").frame(
-          width: 44, height: 44)
-      }.accessibilityLabel(speech.listening ? "Stop dictation" : "Dictate a meal")
-      Button {
-        let message = store.draft
-        jumpRequest += 1
-        speech.stop()
-        focused = false
-        Task { await store.send(message) }
-      } label: {
-        Image(systemName: "arrow.up.circle.fill").font(.system(size: 34)).frame(
-          width: 44, height: 44)
-      }.disabled(
-        store.sending || store.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      ).accessibilityLabel("Send message")
-    }.padding(.horizontal, 10).background(
+      ), axis: .vertical).lineLimit(1...5).focused($focused)
+        .padding(.vertical, 12).accessibilityLabel("Message")
+      if store.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        Button(action: startVoice) {
+          ChatActionIcon(symbol: "mic.fill")
+        }.accessibilityLabel("Speak a meal").disabled(store.sending)
+      } else {
+        Button(action: startVoice) {
+          Image(systemName: "mic.fill").frame(width: 44, height: 44)
+        }.accessibilityLabel("Add speech to draft").disabled(store.sending)
+        Button {
+          let message = store.draft
+          jumpRequest += 1
+          focused = false
+          Task {
+            guard voice.phase == .idle, store.draft == message else { return }
+            await store.send(message)
+          }
+        } label: {
+          ChatActionIcon(symbol: "arrow.up")
+        }.disabled(store.sending).accessibilityLabel("Send message")
+      }
+    }.padding(.horizontal, 6).padding(.vertical, 4).background(
       Color("FieldSurface"), in: RoundedRectangle(cornerRadius: 24)
     ).overlay(RoundedRectangle(cornerRadius: 24).stroke(Color("FieldRule"), lineWidth: 1))
       .padding(.horizontal, 12).padding(.vertical, 8).background(Color("FieldBackground"))
@@ -1364,7 +1540,14 @@ struct NativeChatMealDraft: View {
       }
       Button("Add ingredient", systemImage: "plus") { search = true }.frame(minHeight: 44)
       Picker("Meal", selection: $meal) { ForEach(nativeMeals, id: \.self) { Text($0) } }
-      DatePicker("Date", selection: $store.date, displayedComponents: .date)
+      ViewThatFits(in: .horizontal) {
+        HStack {
+          Text("Date").fixedSize()
+          Spacer()
+          DatePicker("Date", selection: $store.date, displayedComponents: .date).labelsHidden()
+        }
+        DatePicker("Date", selection: $store.date, displayedComponents: .date).labelsHidden()
+      }
       DisclosureGroup("Meal options") {
         if items.filter({ !$0.food.isSupplement }).count > 1 { Toggle("Log as one meal", isOn: $groupMeal) }
         Toggle("Save as a reusable meal", isOn: $saveMeal)
@@ -2537,6 +2720,13 @@ struct NativeSettings: View {
         NativeMessage(role: "assistant", content: "Your meal is ready to review."),
       ]
       store.state.pendingMeal = ingredients
+      if argument("--design-fixture")?.hasPrefix("voice") == true {
+        store.state.pendingMeal = nil
+        store.state.chatHistory = [
+          NativeMessage(role: "user", content: "I had two eggs and a cup of jasmine rice."),
+          NativeMessage(role: "assistant", content: "Logged for lunch."),
+        ]
+      }
       if ["saved-meal", "edit-meal", "library"].contains(argument("--design-screen") ?? "") {
         var recipe = store.composite("Grilled cheese", items: ingredients)
         recipe.id = "fixture-recipe"
