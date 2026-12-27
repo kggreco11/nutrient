@@ -2,6 +2,8 @@
 
 ## User flow
 
+[Home screen alternatives](../design/kev-27/home-options.png) · [Voice flow with simulated meal data](../design/kev-27/voice-flow.png)
+
 Tap the waveform on Today to open chat and request microphone permission. Hold it for Log food, Scan barcode or Speak. In chat the mic takes the place of the inactive send button. Recording replaces the text field with a cancel control, elapsed time, audio levels, Review and a send arrow. Review returns editable text. When a typed draft exists, speech appends to it for review. The 30-second limit also routes to review. Cancel and interruption discard the recording.
 
 The native long-press menu follows iOS placement and styling. The design comparison illustrates its contents. The proposal still needs explicit confirmation before a diary write.
