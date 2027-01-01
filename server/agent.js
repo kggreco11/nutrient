@@ -6,7 +6,7 @@ import {
 import { nutrients } from "../shared/data.js";
 import { searchDatabase } from "../shared/food-database.js";
 import { lookupBarcode } from "../shared/open-food-facts.js";
-import { DEFAULT_MODEL, SYSTEM_PROMPT, PINNED_PROVIDER } from "./policy.js";
+import { DEFAULT_MODEL, SYSTEM_PROMPT } from "./policy.js";
 const functionTool = (name, description, properties, required = []) => ({
   type: "function",
   function: {
@@ -337,7 +337,6 @@ export async function runAgent({
         },
         body: JSON.stringify({
           model,
-          ...(model === DEFAULT_MODEL ? { provider: PINNED_PROVIDER } : {}),
           messages: history,
           tools: available,
           max_tokens: 3000,
@@ -348,7 +347,6 @@ export async function runAgent({
       },
     );
     if (!response.ok) {
-      // Read only to classify the failure; never forward upstream diagnostic text.
       const failure = await response.json().catch(() => null);
       const priceBlocked = response.status === 404 &&
         /max(?:imum)? price/i.test(failure?.error?.message || "");
@@ -360,8 +358,8 @@ export async function runAgent({
               ? "OpenRouter needs available credits."
               : response.status === 404 && model === DEFAULT_MODEL
                 ? priceBlocked
-                  ? "Chat is blocked by the configured price cap for OpenInference. The provider's current price exceeds that limit."
-                  : "The selected OpenInference endpoint is currently unavailable. Try again shortly."
+                  ? "No available provider meets the OpenRouter price cap."
+                  : "DeepSeek V4.1 Flash is temporarily unavailable. Try again shortly."
                 : response.status === 429
                   ? "OpenRouter is busy or rate limited. Try again shortly."
                   : "The model service could not complete this request.",

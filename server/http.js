@@ -1,6 +1,6 @@
 import { readLabel } from "./label.js";
 import { runAgent } from "./agent.js";
-import { DEFAULT_MODEL, PINNED_PROVIDER } from "./policy.js";
+import { DEFAULT_MODEL } from "./policy.js";
 const json = (data, status = 200, headers = {}) =>
   Response.json(data, {
     status,
@@ -35,10 +35,7 @@ export async function handleApi(
       {
         configured: !!env.OPENROUTER_API_KEY,
         model: env.OPENROUTER_MODEL || DEFAULT_MODEL,
-        provider:
-          (env.OPENROUTER_MODEL || DEFAULT_MODEL) === DEFAULT_MODEL
-            ? PINNED_PROVIDER
-            : null,
+        provider: null,
       },
       200,
       cors,

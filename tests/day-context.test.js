@@ -95,7 +95,7 @@ test("reported gaps, partial lower bounds and unknown nutrients are different st
     /Invalid/,
   );
 });
-test("default Flash requests keep the selected model and provider without a fixed price cap", async () => {
+test("Flash requests keep the model and allow OpenRouter to choose an available provider", async () => {
   await runAgent({
     messages: [{ role: "user", content: "I had a burrito" }],
     database: foods,
@@ -103,10 +103,7 @@ test("default Flash requests keep the selected model and provider without a fixe
     fetchImpl: async (_, options) => {
       const request = JSON.parse(options.body);
       assert.equal(request.model, "deepseek/deepseek-v4.1-flash");
-      assert.deepEqual(request.provider.only, ["open-inference"]);
-      assert.deepEqual(request.provider.quantizations, ["fp4"]);
-      assert.equal(request.provider.allow_fallbacks, false);
-      assert.equal(Object.hasOwn(request.provider, "max_price"), false);
+      assert.equal(request.provider, undefined);
       return Response.json({
         choices: [
           {

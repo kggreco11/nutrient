@@ -133,9 +133,69 @@ struct FieldValuePair<Leading: View, Trailing: View>: View {
     }
   }
 }
+private struct FieldChevron: View {
+  enum Direction: String {
+    case forward = "chevron.forward"
+    case back = "chevron.backward"
+    case down = "chevron.down"
+    case up = "chevron.up"
+  }
+
+  var direction: Direction = .forward
+  var size: CGFloat = 26
+  @Environment(\.isEnabled) private var enabled
+
+  var body: some View {
+    Image(systemName: direction.rawValue)
+      .font(.system(size: size * 0.42, weight: .bold))
+      .foregroundStyle(nutrientGreen)
+      .frame(width: size, height: size)
+      .background(nutrientGreen.opacity(0.11), in: Circle())
+      .opacity(enabled ? 1 : 0.4)
+      .accessibilityHidden(true)
+  }
+}
+
+private struct FieldLink<Destination: View, Content: View>: View {
+  @ViewBuilder var destination: () -> Destination
+  @ViewBuilder var label: () -> Content
+
+  var body: some View {
+    NavigationLink(destination: destination) {
+      HStack(spacing: FieldSpace.item) {
+        label().frame(maxWidth: .infinity, alignment: .leading)
+        FieldChevron()
+      }.frame(minHeight: 44).contentShape(Rectangle())
+    }.navigationLinkIndicatorVisibility(.hidden)
+  }
+}
+
+private extension FieldLink where Content == Text {
+  init(_ title: String, @ViewBuilder destination: @escaping () -> Destination) {
+    self.init(destination: destination, label: { Text(title) })
+  }
+}
+
+private struct FieldDisclosureStyle: DisclosureGroupStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isExpanded.toggle()
+    } label: {
+      HStack(spacing: FieldSpace.item) {
+        configuration.label
+        Spacer(minLength: 0)
+        FieldChevron(direction: configuration.isExpanded ? .up : .down)
+      }.frame(minHeight: 44).contentShape(Rectangle())
+    }.buttonStyle(.plain)
+      .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
+    if configuration.isExpanded { configuration.content }
+  }
+}
+
 struct FieldSurface: ViewModifier {
   func body(content: Content) -> some View {
     content.scrollContentBackground(.hidden)
+      .disclosureGroupStyle(FieldDisclosureStyle())
       .background(Color("FieldBackground"))
       .scrollIndicators(.hidden)
       .environment(\.defaultMinListRowHeight, FieldSpace.row)
@@ -188,8 +248,7 @@ struct DashboardRing: View {
       HStack(spacing: 5) {
         Text(title).font(NutrientType.font(.subheadline, weight: .semibold))
         if opensDetail {
-          Image(systemName: "chevron.right").font(NutrientType.font(.caption, weight: .semibold))
-            .foregroundStyle(Color("FieldSecondary")).accessibilityHidden(true)
+          FieldChevron(size: 20)
         }
       }
       if typeSize.isAccessibilitySize {
@@ -300,7 +359,7 @@ struct NutrientHomeLink: View {
     HStack(spacing: FieldSpace.item) {
       Label(title, systemImage: symbol).font(NutrientType.font(.subheadline, weight: .semibold))
       Spacer(minLength: 8)
-      Image(systemName: "chevron.right").font(NutrientType.font(.caption, weight: .semibold))
+      FieldChevron()
     }.frame(minHeight: 44).contentShape(Rectangle())
   }
 }
@@ -316,7 +375,8 @@ struct FieldChoices: View {
       ForEach(options, id: \.self) { option in
         Button { selection = option } label: {
           Text(option).font(NutrientType.font(.subheadline, weight: .semibold))
-            .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 8)
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 4)
             .foregroundStyle(selection == option ? nutrientOnGreen : Color("FieldInk"))
             .background(selection == option ? nutrientGreen : Color.clear,
               in: RoundedRectangle(cornerRadius: 10))
@@ -360,7 +420,7 @@ struct NativeCaptureMethods: View {
         Image(systemName: symbol).font(.system(size: 23)).foregroundStyle(nutrientGreen).frame(width: 30)
         Text(title).font(NutrientType.font(.headline)).foregroundStyle(Color("FieldInk"))
         Spacer()
-        Image(systemName: "chevron.right").font(NutrientType.font(.caption)).foregroundStyle(Color("FieldSecondary"))
+        FieldChevron()
       }.padding(16).frame(maxWidth: .infinity, minHeight: 60)
         .background(Color("FieldSurface"), in: RoundedRectangle(cornerRadius: 18))
     }.buttonStyle(.plain)
@@ -374,10 +434,11 @@ struct NativeToday: View {
   @State private var calendar = false
   @State private var nextCapture: String?
   var tracked: [NutrientDefinition] { store.nutrients.filter { $0.group != "Macros" } }
+  private var isToday: Bool { Calendar.current.isDateInToday(store.date) }
   private var dateTitle: String {
-    Calendar.current.isDateInToday(store.date) ? "Today"
-      : Calendar.current.isDateInYesterday(store.date) ? "Yesterday"
-      : store.date.formatted(.dateTime.month(.abbreviated).day())
+    if isToday { return "Today" }
+    if Calendar.current.isDateInYesterday(store.date) { return "Yesterday" }
+    return store.date.formatted(.dateTime.weekday(.abbreviated))
   }
   var body: some View {
     NavigationStack {
@@ -459,38 +520,45 @@ struct NativeToday: View {
     }
   }
   private var dateControls: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: FieldSpace.item) { dateHeading; Spacer(minLength: 4); dateButtons }
-      VStack(alignment: .leading, spacing: FieldSpace.tight) { dateHeading; dateButtons }
+    let stacked = typeSize >= .xxLarge
+    return (stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: FieldSpace.tight))
+      : AnyLayout(HStackLayout(spacing: FieldSpace.item))) {
+      Button { calendar = true } label: {
+        HStack(spacing: FieldSpace.item) {
+          Text(dateTitle).font(NutrientType.font(.title2, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.85)
+          Text(store.date, format: .dateTime.month(.abbreviated).day()).fixedSize()
+            .font(NutrientType.font(.subheadline)).foregroundStyle(Color("FieldSecondary"))
+          FieldChevron(direction: .down, size: 22)
+        }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+      }.buttonStyle(.plain)
+        .accessibilityLabel(store.date.formatted(date: .complete, time: .omitted))
+        .accessibilityHint("Choose a diary date").accessibilityAddTraits(.isHeader)
+      HStack(spacing: 0) {
+        Button("Today") { store.date = Date() }
+          .font(NutrientType.font(.subheadline, weight: .medium))
+          .fixedSize().frame(minWidth: 44, minHeight: 44)
+          .disabled(isToday).opacity(isToday ? 0 : 1).accessibilityHidden(isToday)
+        Button { moveDay(-1) } label: { FieldChevron(direction: .back, size: 36).frame(width: 44, height: 44).contentShape(Rectangle()) }
+          .accessibilityLabel("Previous day")
+        Button { moveDay(1) } label: { FieldChevron(size: 36).frame(width: 44, height: 44).contentShape(Rectangle()) }
+          .accessibilityLabel("Next day").disabled(isToday)
+      }.foregroundStyle(Color("FieldSecondary"))
     }
-  }
-  private var dateHeading: some View {
-    Text(dateTitle).font(NutrientType.font(.title, weight: .semibold)).accessibilityAddTraits(.isHeader)
-  }
-  private var dateButtons: some View {
-    HStack(spacing: 0) {
-      Button { calendar = true } label: { Label(store.date.formatted(.dateTime.month(.abbreviated).day()), systemImage: "calendar")
-        .fixedSize(horizontal: true, vertical: false).font(NutrientType.font(.subheadline)).frame(minHeight: 44).padding(.horizontal, 8) }
-      Button { moveDay(-1) } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }.accessibilityLabel("Previous day")
-      Button { moveDay(1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }.accessibilityLabel("Next day")
-        .disabled(Calendar.current.isDateInToday(store.date))
-      if !Calendar.current.isDateInToday(store.date) {
-        Button("Today") { store.date = Date() }.font(NutrientType.font(.subheadline)).frame(minHeight: 44)
-      }
-    }.foregroundStyle(Color("FieldSecondary"))
   }
   private func macroTile(_ id: String) -> some View {
     let value = store.total(id), target = store.state.targets[id] ?? 1
     return NavigationLink { NativeNutrientDetail(id: id) } label: {
       VStack(alignment: .leading, spacing: 6) {
-        HStack(spacing: 4) { Text(id == "carbs" ? "Carbs" : id.capitalized); Spacer(minLength: 0)
-          Image(systemName: "chevron.right").font(NutrientType.font(.caption2)) }
+        HStack(spacing: 0) { Text(id == "carbs" ? "Carbs" : id.capitalized); Spacer(minLength: 0)
+          FieldChevron(size: 18) }
           .font(NutrientType.font(.subheadline)).foregroundStyle(Color("FieldInk"))
         (Text(number(value)).font(NutrientType.font(.title2, weight: .semibold)) + Text(" g").font(NutrientType.font(.subheadline)))
           .foregroundStyle(Color("FieldInk")).fixedSize(horizontal: false, vertical: true)
         Text("of \(number(target)) g").font(NutrientType.font(.footnote)).foregroundStyle(Color("FieldSecondary"))
         NutrientMeter(fraction: value / max(1, target), color: id == "carbs" ? calorieAccent : nutrientGreen)
-      }.padding(12).frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
+      }.padding(.horizontal, 8).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
         .background(Color("FieldBackground").opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
     }.buttonStyle(.plain).accessibilityHint("See contributing foods")
   }
@@ -527,7 +595,7 @@ struct NativeDailyGaps: View {
                 NavigationLink { NativeNutrientDetail(id: gap.id) } label: {
                   VStack(alignment: .leading, spacing: 10) {
                     HStack { Text(gap.nutrient.name).font(NutrientType.font(.subheadline, weight: .medium)); Spacer(minLength: 4)
-                      Image(systemName: "chevron.right").font(NutrientType.font(.caption)) }
+                      FieldChevron(size: 22) }
                     (Text(number(gap.remaining)).font(NutrientType.font(.title2, weight: .semibold))
                       + Text(" \(gap.nutrient.unit) left").font(NutrientType.font(.subheadline)))
                       .fixedSize(horizontal: false, vertical: true)
@@ -563,17 +631,14 @@ struct NativeDailyGaps: View {
         ).foregroundStyle(nutrientGreen)
       }
       ForEach(Array(store.dailyGaps.prefix(expanded || showAll ? 31 : home ? 2 : 3))) { gap in
-        NavigationLink {
+        FieldLink {
           NativeNutrientDetail(id: gap.id)
         } label: {
           VStack(alignment: .leading, spacing: FieldSpace.item) {
             FieldValuePair {
               Text(gap.nutrient.name)
             } trailing: {
-              HStack(spacing: 8) {
-                Text("\(number(gap.remaining)) \(gap.nutrient.unit) left").font(NutrientType.font(.subheadline, weight: .medium)).foregroundStyle(Color("FieldInk"))
-                if home { Image(systemName: "chevron.right").font(NutrientType.font(.subheadline)).foregroundStyle(Color("FieldSecondary")).accessibilityHidden(true) }
-              }
+              Text("\(number(gap.remaining)) \(gap.nutrient.unit) left").font(NutrientType.font(.subheadline, weight: .medium)).foregroundStyle(Color("FieldInk"))
             }
             if !home { NutrientMeter(fraction: gap.fraction) }
             if gap.partial {
@@ -591,7 +656,7 @@ struct NativeDailyGaps: View {
       if !store.day.entries.isEmpty && !store.unreportedNutrients.isEmpty {
         DisclosureGroup {
           ForEach(store.unreportedNutrients) { item in
-            NavigationLink(item.nutrient.name) { NativeNutrientDetail(id: item.id) }
+            FieldLink(item.nutrient.name) { NativeNutrientDetail(id: item.id) }
           }
         } label: {
           Text("Not reported").frame(minHeight: 44)
@@ -722,7 +787,7 @@ struct NativeNutrientRow: View {
   var body: some View {
     let value = store.total(nutrient.id)
     let target = store.state.targets[nutrient.id] ?? nutrient.target
-    NavigationLink {
+    FieldLink {
       NativeNutrientDetail(id: nutrient.id)
     } label: {
       VStack(alignment: .leading, spacing: FieldSpace.item) {
@@ -757,7 +822,7 @@ struct NativeLoggedEntry: View {
   @State private var edit = false
   var body: some View {
     if let food = store.food(entry.foodId) {
-      NavigationLink {
+      FieldLink {
         NativeLoggedFoodDetail(entry: entry, sourceDate: sourceDate)
       } label: {
         FieldValuePair {
@@ -774,7 +839,6 @@ struct NativeLoggedEntry: View {
               Text(food.energyUnreported == true ? "Unreported" : "kcal")
                 .font(NutrientType.font(.subheadline)).foregroundStyle(Color("FieldSecondary"))
             }
-            Image(systemName: "chevron.right").font(NutrientType.font(.subheadline)).foregroundStyle(Color("FieldSecondary"))
           }
         }
       }.buttonStyle(.plain).contentShape(Rectangle()).accessibilityHint("See nutrition and components")
@@ -998,7 +1062,7 @@ struct NativeDiary: View {
     FieldList {
       DatePicker("Date", selection: $store.date, displayedComponents: .date)
       if !selecting {
-        NavigationLink {
+        FieldLink {
           NativeDailyCoverage()
         } label: {
           LabeledContent(
@@ -2115,7 +2179,7 @@ struct NativeTrends: View {
       HStack {
         Text(metric == "score" ? "Coverage" : metric == "calories" ? "Calories" : store.nutrients.first { $0.id == metric }?.name ?? metric)
         Spacer()
-        Image(systemName: "chevron.up.chevron.down").font(NutrientType.font(.caption))
+        FieldChevron(direction: .down)
       }.font(NutrientType.font(.body, weight: .medium)).foregroundStyle(Color("FieldInk"))
         .padding(.horizontal, 14).frame(minHeight: 48).background(Color("FieldControl"), in: RoundedRectangle(cornerRadius: 12))
     }.accessibilityLabel("Metric")
@@ -2306,10 +2370,7 @@ struct NativeLibrary: View {
         } label: {
           HStack(spacing: FieldSpace.item) {
             FoodRow(food: food)
-            if food.kind == "meal" {
-              Image(systemName: "chevron.right").font(NutrientType.font(.subheadline))
-                .foregroundStyle(Color("FieldSecondary")).accessibilityHidden(true)
-            }
+            FieldChevron()
           }
         }.foregroundStyle(.primary).swipeActions {
           Button("Archive", role: .destructive) { store.archive(food) }
@@ -2722,7 +2783,7 @@ struct NativeGoalSettings: View {
     FieldList {
       if macros {
         Section {
-          NavigationLink {
+          FieldLink {
             NativeTargetEditor(title: "Calories", unit: "kcal", upperBound: 20000, save: { store.state.calorieTarget = $0; store.save() }, value: store.state.calorieTarget)
           } label: { LabeledContent("Calories", value: "\(number(store.state.calorieTarget)) kcal") }
         }
@@ -2730,7 +2791,7 @@ struct NativeGoalSettings: View {
       ForEach(macros ? ["Macros"] : ["Vitamins", "Minerals", "Other"], id: \.self) { group in
         Section(group) {
           ForEach(store.nutrients.filter { $0.group == group }) { nutrient in
-            NavigationLink {
+            FieldLink {
               NativeTargetEditor(title: nutrient.name, unit: nutrient.unit, upperBound: 100000,
                 save: { store.state.targets[nutrient.id] = $0; store.save() },
                 value: store.state.targets[nutrient.id] ?? nutrient.target)
@@ -2749,19 +2810,47 @@ struct NativeGoalSettings: View {
 struct NativeConnectionSettings: View {
   @EnvironmentObject var store: NutrientStore
   @State private var token = ""
-  @State private var status = ""
+  @State private var status = "Checking…"
+  @State private var busy = true
+  @State private var error: String?
+  @State private var saving: Task<Void, Never>?
+
   var body: some View {
     FieldForm {
       Section {
-        LabeledContent("Connection", value: status.isEmpty ? (store.backend.configured ? "Saved" : "Not connected") : status)
-        SecureField("Connection token", text: $token).textInputAutocapitalization(.never).autocorrectionDisabled()
-          .accessibilityLabel("Assistant connection token")
-        Button("Save connection") {
-          do { try store.backend.configure(token.trimmingCharacters(in: .whitespacesAndNewlines)); token = ""; status = "Saved" }
-          catch { status = error.localizedDescription }
-        }.disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        LabeledContent("Connection", value: status)
+        SecureField(status == "Connected" ? "Replace site access token" : "Site access token", text: $token)
+          .textInputAutocapitalization(.never).autocorrectionDisabled()
+          .disabled(busy)
+        if let error { Text(error).foregroundStyle(Color("FieldError")) }
+        Button(token.isEmpty && status != "No token" ? "Check connection" : "Verify & save") {
+          let input = token
+          saving = Task { await check(input) }
+        }.disabled(busy || (token.isEmpty && status == "No token"))
       }
     }.fieldTitle("Assistant connection")
+      .task { await check("") }
+      .onDisappear { saving?.cancel() }
+  }
+
+  private func check(_ input: String) async {
+    busy = true
+    defer { busy = false }
+    error = nil
+    let previous = status
+    status = "Checking…"
+    do {
+      if input.isEmpty {
+        status = try await store.backend.checkConnection() ? "Connected" : "No token"
+      } else {
+        try await store.backend.configure(input)
+        token = ""
+        status = "Connected"
+      }
+    } catch {
+      status = input.isEmpty ? "Unverified" : previous
+      self.error = input.isEmpty ? error.localizedDescription : "Not saved. " + error.localizedDescription
+    }
   }
 }
 struct NativeSettings: View {
@@ -2773,17 +2862,17 @@ struct NativeSettings: View {
   var body: some View {
     FieldList {
       Section("Goals") {
-        NavigationLink { NativeGoalSettings(macros: true) } label: {
+        FieldLink { NativeGoalSettings(macros: true) } label: {
           LabeledContent("Calories & macros", value: "\(number(store.state.calorieTarget)) kcal")
         }
-        NavigationLink("Nutrient targets") { NativeGoalSettings(macros: false) }
-        NavigationLink {
+        FieldLink("Nutrient targets") { NativeGoalSettings(macros: false) }
+        FieldLink {
           NativeTargetEditor(title: "Water goal", unit: "glasses", upperBound: 30, wholeNumber: true,
             save: { store.state.waterTarget = Int($0); store.save() }, value: Double(store.state.waterTarget))
         } label: { LabeledContent("Water", value: "\(store.state.waterTarget) glasses") }
       }
       Section("Logging") {
-        NavigationLink("Voice input") {
+        FieldLink("Voice input") {
           FieldList {
             Section {
               LabeledContent("Speech recognition", value: "On this iPhone")
@@ -2792,12 +2881,12 @@ struct NativeSettings: View {
             }
           }.fieldTitle("Voice input")
         }
-        NavigationLink { NativeConnectionSettings() } label: {
-          LabeledContent("Assistant connection", value: store.backend.configured ? "Saved" : "Not connected")
+        FieldLink { NativeConnectionSettings() } label: {
+          Text("Assistant connection")
         }
       }
       Section("Data") {
-        NavigationLink("Backup & restore") {
+        FieldLink("Backup & restore") {
           FieldList {
             Section {
               Button("Export data") {
@@ -2808,7 +2897,7 @@ struct NativeSettings: View {
             }
           }.fieldTitle("Backup & restore")
         }
-        NavigationLink("Nutrition references") {
+        FieldLink("Nutrition references") {
           FieldList {
             Section {
               Link("Vitamin reference intakes", destination: URL(string: "https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/reference-values-vitamins.html")!)
@@ -2865,7 +2954,8 @@ struct NativeSettings: View {
       store.state.customFoods = []
       store.state.chatHistory = []
       store.state.pendingMeal = nil
-      store.date = Date()
+      let offset = Int(argument("--design-day-offset") ?? "0") ?? 0
+      store.date = Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date()
       if argument("--design-screen") == "talk" { store.startChatDictation = true }
       guard argument("--design-fixture") != "empty" else { return }
       var values: [String: Double?] = [:]

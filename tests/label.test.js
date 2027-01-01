@@ -8,7 +8,7 @@ test('label extraction uses the selected Flash model with no price cap and separ
   const result = await readLabel({ text, apiKey: 'test', fetchImpl: async (_, init) => {
     const body = JSON.parse(init.body);
     assert.equal(body.model, 'deepseek/deepseek-v4.1-flash');
-    assert.equal(body.provider.max_price, undefined);
+    assert.equal(body.provider, undefined);
     assert.equal(body.messages[1].content, text);
     assert.match(body.messages[0].content, /percent daily values/);
     assert.match(body.messages[0].content, /per-serving/);

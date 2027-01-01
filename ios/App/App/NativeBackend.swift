@@ -12,58 +12,129 @@ final class NativeBackend {
       kSecAttrAccount as String: "nutrient-private-backend",
     ]
   }
-  var configured: Bool { token != nil }
-  private var token: String? {
+  private let session: URLSession
+
+  private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+      willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+      completionHandler: @escaping (URLRequest?) -> Void) {
+      completionHandler(nil)
+    }
+  }
+
+  init(session: URLSession = NativeBackend.privateSession) {
+    self.session = session
+  }
+
+  private static let privateSession: URLSession = {
+    let config = URLSessionConfiguration.ephemeral
+    config.httpShouldSetCookies = false
+    config.httpCookieStorage = nil
+    config.urlCache = nil
+    return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
+  }()
+
+  private func storedToken() throws -> String? {
     var q = query
     q[kSecReturnData as String] = true
     q[kSecMatchLimit as String] = kSecMatchLimitOne
     var result: CFTypeRef?
-    guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess,
-      let data = result as? Data
-    else { return nil }
-    return String(data: data, encoding: .utf8)
+    let status = SecItemCopyMatching(q as CFDictionary, &result)
+    if status == errSecItemNotFound { return nil }
+    guard status == errSecSuccess, let data = result as? Data,
+      let value = String(data: data, encoding: .utf8), !value.isEmpty
+    else { throw failure("Couldn’t read Keychain. Unlock your iPhone and try again.") }
+    return value
   }
-  func configure(_ token: String) throws {
-    guard !token.isEmpty else { throw failure("Enter a connection token.") }
+
+  private func normalized(_ input: String) throws -> String {
+    var value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    if value.lowercased().hasPrefix("bearer ") {
+      value = String(value.dropFirst(7)).trimmingCharacters(in: .whitespaces)
+    }
+    guard !value.hasPrefix("sk-or-") else {
+      throw failure("That’s an OpenRouter key. Enter the Nutrient site access token instead.")
+    }
+    guard !value.isEmpty, value.utf8.allSatisfy({ (33...126).contains($0) }) else {
+      throw failure("Enter a site access token without spaces or line breaks.")
+    }
+    return value
+  }
+
+  private func save(_ token: String) throws {
     let data = Data(token.utf8)
-    let result = SecItemUpdate(
-      query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-    if result == errSecSuccess { return }
-    guard result == errSecItemNotFound else { throw failure("Couldn't save this connection.") }
-    var q = query
-    q[kSecValueData as String] = data
-    q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-    guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else {
-      throw failure("Couldn't save this connection.")
+    var result = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+    if result == errSecItemNotFound {
+      var q = query
+      q[kSecValueData as String] = data
+      q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+      result = SecItemAdd(q as CFDictionary, nil)
+    }
+    guard result == errSecSuccess, try storedToken() == token else {
+      throw failure("Couldn’t verify the token in Keychain. Try saving again.")
     }
   }
+
   func bootstrap() {
-    if let token = ProcessInfo.processInfo.environment["NUTRIENT_SERVICE_TOKEN"] {
-      try? configure(token)
-      unsetenv("NUTRIENT_SERVICE_TOKEN")
+    guard let value = ProcessInfo.processInfo.environment["NUTRIENT_SERVICE_TOKEN"] else { return }
+    unsetenv("NUTRIENT_SERVICE_TOKEN")
+    do {
+      if try storedToken() == nil { try save(normalized(value)) }
+    } catch {
+      NSLog("Nutrient could not initialize the assistant connection.")
     }
   }
+
+  func configure(_ input: String) async throws {
+    let token = try normalized(input)
+    try await verify(token)
+    try Task.checkCancellation()
+    try save(token)
+  }
+
+  func checkConnection() async throws -> Bool {
+    guard let token = try storedToken() else { return false }
+    try await verify(normalized(token))
+    return true
+  }
+
+  private func verify(_ token: String) async throws {
+    struct Status: Decodable { let configured: Bool }
+    let data = try await send(token, path: "/api/status", body: nil)
+    guard let status = try? JSONDecoder().decode(Status.self, from: data) else {
+      throw failure("Couldn’t verify the Nutrient service. Try again.")
+    }
+    guard status.configured else { throw failure("The server needs an OpenRouter key.") }
+  }
+
   private func failure(_ message: String) -> NSError {
     NSError(domain: "Nutrient", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
   }
+
   func request(_ payload: [String: Any], path: String = "/api/chat") async throws -> Data {
-    guard let token else {
-      throw failure("Chat isn't connected on this iPhone. Open Settings → Chat connection.")
+    guard let token = try storedToken() else {
+      throw failure("Add a site access token in Settings → Assistant connection.")
     }
+    return try await send(normalized(token), path: path, body: JSONSerialization.data(withJSONObject: payload))
+  }
+
+  private func send(_ token: String, path: String, body: Data?) async throws -> Data {
     var request = URLRequest(url: URL(string: origin + path)!)
-    request.httpMethod = "POST"
-    request.timeoutInterval = 180
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpMethod = body == nil ? "GET" : "POST"
+    request.timeoutInterval = body == nil ? 12 : 180
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
     request.setValue("Bearer " + token, forHTTPHeaderField: "OAI-Sites-Authorization")
-    request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-    let (data, response) = try await URLSession.shared.data(for: request)
+    request.httpBody = body
+    let (data, response) = try await session.data(for: request)
     guard let http = response as? HTTPURLResponse else {
       throw failure("Couldn't reach chat. Try again.")
     }
-    if http.statusCode == 401 || http.statusCode == 403 {
-      throw failure("Your chat connection expired. Reconnect in Settings.")
+    if http.statusCode == 401 || http.statusCode == 403 || (300..<400).contains(http.statusCode) {
+      throw failure("Site access denied. Check the token in Settings → Assistant connection.")
     }
     guard (200..<300).contains(http.statusCode) else {
+      if body == nil { throw failure("Couldn’t verify the connection. Try again.") }
       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
       throw failure(json?["error"] as? String ?? "Couldn't send that message. Try again.")
     }

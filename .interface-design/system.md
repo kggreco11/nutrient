@@ -24,6 +24,8 @@ Colors: neutral near-white canvas in light mode and neutral charcoal canvas in d
 
 Spacing: 4 pt base. `FieldSpace`: tight 4, item 8, controls 12, inset 16, section 24. Related content is closer than separate tasks. Minimum control target 44 pt, with comfortable 52–54 pt ingredient/capture rows. Dynamic Type may grow these minimums.
 
+Keep date navigation in place across days. Reserve room for the Today shortcut and reflow based on text size, independent of the selected date. Use FieldChevron for custom direction controls, FieldLink for list destinations and FieldDisclosureStyle for expandable details. Show one indicator per row. Preserve the full row hit area and a 44 pt minimum target for standalone arrows.
+
 Depth: establish groups with surface contrast and spacing rather than chains of divider lines. Filled selectors and tappable tiles visibly identify controls. Rounded controls 12–14 pt, summary and detail surfaces 20–24 pt, record cards 16–18 pt. Keep chrome quiet; use solid fills and purposeful SF Symbols. Meal Log/Edit actions share a compact horizontal row; adapt only when text requires it. Avoid putting every label, metadata line and action into its own vertical section.
 
 ## Information density

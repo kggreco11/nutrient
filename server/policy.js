@@ -1,10 +1,5 @@
 import { nutrients } from "../shared/data.js";
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash";
-export const PINNED_PROVIDER = {
-  only: ["open-inference"],
-  quantizations: ["fp4"],
-  allow_fallbacks: false,
-};
 export const SYSTEM_PROMPT = `You are Nutrient's food logging assistant. Help the user log foods and, when asked, choose foods to address the selected day's nutrient gaps. Never run ongoing analysis.
 ON-DEMAND FOOD IDEAS:
 The SELECTED_DAY_DATA message contains the current diary date, actual logged intake, personal targets, remaining calories and per-nutrient gaps. Use that snapshot rather than inferring today's intake from conversation history. A new snapshot supersedes prior conversation about totals. Unknown intake is unreported, not zero or a confirmed shortfall; partial values are lower bounds. If there is no selected-day data, say so and ask for the relevant day/intake instead of pretending to know it.

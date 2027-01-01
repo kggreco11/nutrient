@@ -21,4 +21,4 @@ The approved visual direction is [the canonical reference](../design/canonical/R
 
 ## Preserved functional limits
 
-Water remains the existing glass-count model; this pass does not silently reinterpret old records as fluid ounces. Connection settings report Saved rather than claiming a backend health test the API does not provide. These are separate functional changes, not exceptions to the shared visual styling.
+Water remains the existing glass-count model; this pass does not silently reinterpret old records as fluid ounces. Assistant connection checks the private site’s `/api/status` endpoint and verifies Keychain storage. Run `bash scripts/test-native-connection.sh` for rejection, replacement and relaunch checks with a simulated service.

@@ -59,7 +59,7 @@ The native app currently points to this project's private hosted backend. Forks 
 
 - Keep `OPENROUTER_API_KEY` on the server.
 - Configure authentication for your deployment. Standalone deployments support a separate `NUTRIENT_API_TOKEN`; the private Sites deployment uses its service-access credential.
-- The app's **Today menu → Settings → Chat connection** stores the service-access credential in iOS Keychain. Use the credential appropriate to your chosen authentication mechanism; it is never the OpenRouter key. Adapt the request authorization header in `NativeBackend.swift` if you use standalone bearer-token authentication instead of Sites.
+- In **Menu → Settings → Assistant connection**, enter the private site access token and choose **Verify & save**. The app checks the private site’s `/api/status` endpoint before replacing the Keychain entry. The OpenRouter key stays on the server. Standalone deployments must also protect the status endpoint to verify access. Adapt the request authorization header in `NativeBackend.swift` if you use standalone bearer-token authentication instead of Sites.
 
 The checked-in Xcode project contains development signing identifiers, not signing certificates or private keys. Camera and microphone features need the corresponding iOS permissions.
 
@@ -76,7 +76,7 @@ npm run dev
 
 The local API listens only on `127.0.0.1:8787`; its status endpoint is `/api/status`. Set `PORT` to use another port. There is no browser UI. To point a development iOS build at this server, change `origin` in `NativeBackend.swift`; the Simulator can reach the Mac's loopback address. Physical-device development needs a reachable authenticated deployment.
 
-The default model is **DeepSeek V4.1 Flash via OpenRouter**, routed to OpenInference FP4 without a fixed token-price cap. Model selection is configured server-side. Keys stay on the server. Provider usage can incur charges.
+The default model is **DeepSeek V4.1 Flash via OpenRouter**, with automatic provider selection through OpenRouter. Model selection is configured server-side. Keys stay on the server. Provider usage can incur charges.
 
 Build the hosted API Worker:
 
