@@ -22,7 +22,26 @@
 		D256174C36044DBBA6FB020B /* NativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE89D166DEE34F9E9D18B6F7 /* NativeApp.swift */; };
 		AFB45130833F499092856799 /* NativeSeed.json in Resources */ = {isa = PBXBuildFile; fileRef = 3CC1624FE54E408596D7A1A3 /* NativeSeed.json */; };
 		B0D3B72969DA458AB14697BD /* FoodDatabase.json in Resources */ = {isa = PBXBuildFile; fileRef = 08793D0839E94E0597C91138 /* FoodDatabase.json */; };
+
+		ADCE00000000000000000001 = {isa = PBXBuildFile; fileRef = ADCE00000000000000000002; };
+		ADCE00000000000000000003 = {isa = PBXBuildFile; fileRef = ADCE00000000000000000004; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		ADCE00000000000000000005 = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F; };
+		ADCE00000000000000000006 = {isa = PBXBuildFile; fileRef = E7F4F5611033422AAFBFC6CB; };
+
+		ADCE00000000000000000013 = {isa = PBXBuildFile; fileRef = ADCE00000000000000000014; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		ADCE0000000000000000000E = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = ADCE00000000000000000009; remoteInfo = NutrientWidgets; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		ADCE0000000000000000000F = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (ADCE00000000000000000003, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		ADCE00000000000000000010 = {isa = PBXTargetDependency; target = ADCE00000000000000000009; targetProxy = ADCE0000000000000000000E; };
+/* End PBXTargetDependency section */
 
 /* Begin PBXFileReference section */
 		ADCC00000000000000000002 /* VoiceLicenses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "VoiceLicenses.txt"; sourceTree = "<group>"; };
@@ -42,6 +61,12 @@
 		FE89D166DEE34F9E9D18B6F7 /* NativeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeApp.swift; sourceTree = "<group>"; };
 		3CC1624FE54E408596D7A1A3 /* NativeSeed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = NativeSeed.json; sourceTree = "<group>"; };
 		08793D0839E94E0597C91138 /* FoodDatabase.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = FoodDatabase.json; sourceTree = "<group>"; };
+
+		ADCE00000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutrientLoggingWidget.swift; sourceTree = "<group>"; };
+		ADCE00000000000000000004 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NutrientWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		ADCE00000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+
+		ADCE00000000000000000014 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeLaunchRouter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,6 +78,9 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+		ADCE0000000000000000000C = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -63,6 +91,7 @@
 				ADCC00000000000000000001 /* Voice/MealVoice.bin */,
 				ADCC00000000000000000000 /* Voice/whisper.xcframework */,
 				504EC3061FED79650016851F /* App */,
+				ADCE00000000000000000008 /* NutrientWidgets */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -71,6 +100,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				ADCE00000000000000000004 /* NutrientWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -82,6 +112,7 @@
 				08793D0839E94E0597C91138 /* FoodDatabase.json */,
 				3CC1624FE54E408596D7A1A3 /* NativeSeed.json */,
 				FE89D166DEE34F9E9D18B6F7 /* NativeApp.swift */,
+				ADCE00000000000000000014 /* NativeLaunchRouter.swift */,
 				CDF96B56B26A4D458BC09BDE /* NativeCapture.swift */,
 				FE0FE41FAEEC446882C56FC4 /* NativeModels.swift */,
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
@@ -95,6 +126,9 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+
+		ADCE00000000000000000008 = {isa = PBXGroup; children = (ADCE00000000000000000002, ADCE00000000000000000007, ); path = NutrientWidgets; sourceTree = "<group>"; };
+
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -105,10 +139,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				ADCE0000000000000000000F /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				ADCE00000000000000000010 /* NutrientWidgets */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -117,6 +153,19 @@
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
 		};
+
+		ADCE00000000000000000009 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ADCE0000000000000000000A;
+			buildPhases = (ADCE0000000000000000000B, ADCE0000000000000000000C, ADCE0000000000000000000D, );
+			buildRules = ();
+			dependencies = ();
+			name = NutrientWidgets;
+			productName = NutrientWidgets;
+			productReference = ADCE00000000000000000004;
+			productType = "com.apple.product-type.app-extension";
+		};
+
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -149,6 +198,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				ADCE00000000000000000009 /* NutrientWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -170,6 +220,9 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+		ADCE0000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (ADCE00000000000000000005, ADCE00000000000000000006, ); runOnlyForDeploymentPostprocessing = 0; };
+
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -178,6 +231,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D256174C36044DBBA6FB020B /* NativeApp.swift in Sources */,
+				ADCE00000000000000000013 /* NativeLaunchRouter.swift in Sources */,
 				718321B2EE2E4B0C846385AE /* NativeCapture.swift in Sources */,
 				CC46585E7A87401CB4D634CB /* NativeModels.swift in Sources */,
 				3DCA44BFD1D946EFB978A128 /* NativeBackend.swift in Sources */,
@@ -186,6 +240,9 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+		ADCE0000000000000000000B = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (ADCE00000000000000000001, ); runOnlyForDeploymentPostprocessing = 0; };
+
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -353,6 +410,10 @@
 			};
 			name = Release;
 		};
+
+		ADCE00000000000000000011 = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = QH779GVYZW; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NutrientWidgets/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.kggreco11.nutrient.widgets; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; }; name = Debug; };
+		ADCE00000000000000000012 = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = QH779GVYZW; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NutrientWidgets/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.kggreco11.nutrient.widgets; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release; };
+
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -374,6 +435,9 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+
+		ADCE0000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (ADCE00000000000000000011, ADCE00000000000000000012, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+
 /* End XCConfigurationList section */
 
 

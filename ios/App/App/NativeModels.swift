@@ -336,7 +336,7 @@ struct NativeDayContext: Encodable {
   }
   func updateEntry(
     _ original: DiaryEntry, from sourceDate: Date, to destinationDate: Date, quantity: Double,
-    meal: String
+    meal: String, items: [MealItem]? = nil, name: String? = nil
   ) throws {
     guard quantity.isFinite, quantity > 0, quantity <= 100, nativeMeals.contains(meal),
       let food = food(original.foodId), !food.isSupplement || meal == "Supplements"
@@ -354,7 +354,28 @@ struct NativeDayContext: Encodable {
         domain: "Nutrient", code: 1,
         userInfo: [NSLocalizedDescriptionKey: "This entry no longer exists."])
     }
+    var replacement: NativeFood?
+    if let items {
+      let title = (name ?? food.name).trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !food.isSupplement, !title.isEmpty, !items.isEmpty,
+        items.allSatisfy({
+          !$0.food.isSupplement && $0.quantity.isFinite && $0.quantity > 0 && $0.quantity <= 100
+            && $0.food.calories.isFinite && $0.food.calories >= 0
+            && $0.food.values.values.allSatisfy { $0 == nil || ($0!.isFinite && $0! >= 0) }
+        }), food.energyUnreported == true || !items.contains(where: { $0.food.energyUnreported == true })
+      else {
+        throw NSError(domain: "Nutrient", code: 1,
+          userInfo: [NSLocalizedDescriptionKey: "Enter a meal name and valid ingredients with known calories."])
+      }
+      replacement = composite(title, items: items)
+      replacement?.archived = true
+    }
+    let previous = state
     var updated = source.entries[index]
+    if let replacement {
+      state.customFoods.append(replacement)
+      updated.foodId = replacement.id
+    }
     updated.quantity = quantity
     updated.meal = meal
     if sourceKey == destinationKey {
@@ -367,7 +388,12 @@ struct NativeDayContext: Encodable {
       state.days[sourceKey] = source
       state.days[destinationKey] = destination
     }
-    save()
+    do { try persist() }
+    catch {
+      state = previous
+      throw NSError(domain: "Nutrient", code: 1,
+        userInfo: [NSLocalizedDescriptionKey: "Couldn't save this entry. Try again."])
+    }
   }
   func reported(_ nutrient: String) -> Bool {
     day.entries.contains { food($0.foodId)?.value(nutrient) != nil }

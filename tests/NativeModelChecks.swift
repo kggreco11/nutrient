@@ -4,6 +4,28 @@ import UIKit
 
 @main struct NativeModelChecks {
   @MainActor static func main() throws {
+    let launchRouter = NativeLaunchRouter()
+    for (url, expected) in [("nutrient://log", NativeLaunchRouter.Action.chooser),
+      ("nutrient://log/talk", .talk), ("nutrient://log/scan", .scan), ("nutrient://log/type", .type)] {
+      launchRouter.handle(URL(string: url)!)
+      precondition(launchRouter.request?.action == expected)
+      let request = launchRouter.request!
+      launchRouter.consume(request)
+      launchRouter.consume(request)
+      precondition(launchRouter.request == nil)
+    }
+    for url in ["https://log/talk", "nutrient://other/talk", "nutrient://log/unknown",
+      "nutrient://log/type?secret=value", "nutrient://log/scan#extra", "nutrient://user@log/talk",
+      "nutrient://log:123/type"] {
+      launchRouter.handle(URL(string: url)!)
+      precondition(launchRouter.request == nil)
+    }
+    launchRouter.handle(URL(string: "nutrient://log/talk")!)
+    let staleRequest = launchRouter.request!
+    launchRouter.handle(URL(string: "nutrient://log/type")!)
+    launchRouter.consume(staleRequest)
+    precondition(launchRouter.request?.action == .type)
+    print("Widget logging routes, rejected URL forms, repeated/stale consumption passed")
     let labelText = "Nutrition Facts\nServing size 1 cup (240 mL)\nCalories 120\nTotal Fat 5g\nSodium 110mg\nTotal Carbohydrate 12g\nProtein 8g\nVitamin D 2.5mcg\nCalcium 300mg"
     let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1100, height: 1000))
     let labelImage = renderer.image { context in
@@ -208,6 +230,42 @@ import UIKit
     precondition(mealStore.food(savedRecipe.id)?.archived == true)
     precondition(mealStore.food(historicEntry.foodId)?.calories == oldEnergy,
       "Editing a saved recipe must preserve past diary nutrition")
+    let componentStoreURL = directory.appendingPathComponent("component-edits.json")
+    let componentStore = NutrientStore(seedURL: seedURL, storageURL: componentStoreURL, mirrorPreferences: false)
+    let componentRecipe = try componentStore.saveMeal("Saved sandwich", items: ingredients)
+    componentStore.log([MealItem(food: componentRecipe, quantity: 1)], meal: "Lunch")
+    componentStore.log([MealItem(food: componentRecipe, quantity: 1)], meal: "Dinner")
+    let firstComponentEntry = componentStore.day.entries[0]
+    let secondComponentEntry = componentStore.day.entries[1]
+    let originalComponentCalories = componentStore.food(secondComponentEntry.foodId)!.calories
+    try componentStore.updateEntry(firstComponentEntry, from: componentStore.date, to: componentStore.date,
+      quantity: 2, meal: "Lunch", items: changedItems, name: "Edited sandwich")
+    let changedComponentEntry = componentStore.day.entries[0]
+    let changedComponentFood = componentStore.food(changedComponentEntry.foodId)!
+    precondition(changedComponentEntry.id == firstComponentEntry.id && changedComponentEntry.quantity == 2)
+    precondition(changedComponentFood.name == "Edited sandwich" && changedComponentFood.calories == 350)
+    precondition(changedComponentFood.archived == true && changedComponentFood.components?.count == 2)
+    precondition(componentStore.food(secondComponentEntry.foodId)!.calories == originalComponentCalories)
+    precondition(componentStore.food(componentRecipe.id)!.archived != true)
+    let componentReloaded = NutrientStore(seedURL: seedURL, storageURL: componentStoreURL, mirrorPreferences: false)
+    precondition(componentReloaded.food(changedComponentEntry.foodId)?.calories == 350)
+    let beforeComponentFailure = try JSONEncoder().encode(componentStore.state)
+    do {
+      try componentStore.updateEntry(changedComponentEntry, from: componentStore.date, to: componentStore.date,
+        quantity: 1, meal: "Lunch", items: [], name: "Invalid")
+      fatalError("Accepted an empty component edit")
+    } catch {}
+    try FileManager.default.removeItem(at: componentStoreURL)
+    try FileManager.default.createDirectory(at: componentStoreURL, withIntermediateDirectories: true)
+    do {
+      try componentStore.updateEntry(changedComponentEntry, from: componentStore.date, to: componentStore.date,
+        quantity: 1, meal: "Dinner", items: ingredients, name: "Failed write")
+      fatalError("Accepted a component edit whose write failed")
+    } catch {}
+    let beforeComponentState = try JSONSerialization.jsonObject(with: beforeComponentFailure) as! NSDictionary
+    let afterComponentState = try JSONSerialization.jsonObject(with: JSONEncoder().encode(componentStore.state)) as! NSDictionary
+    precondition(beforeComponentState == afterComponentState)
+    print("Diary component edits preserve recipe/other entries, persist snapshots, reject invalid edits and roll back failed writes")
     let reloadedRecipes = NutrientStore(seedURL: seedURL, storageURL: directory.appendingPathComponent("meals.json"), mirrorPreferences: false)
     let roundtripItems = reloadedRecipes.mealItems(reloadedRecipes.food(changedRecipe.id)!)
     precondition(roundtripItems[1].quantity == 0.5 && roundtripItems[1].food.calories == 400)

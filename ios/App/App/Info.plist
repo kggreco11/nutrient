@@ -61,15 +61,26 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Nutrient uses your camera to scan package barcodes and look up their nutrition facts. Camera images are processed on this device.</string>
+	<string>Use the camera to scan food barcodes or photograph nutrition labels.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record a meal when you tap Speak or the microphone. Audio stays on this iPhone. Only the message is sent to chat.</string>
+	<string>Use the microphone to describe meals with Talk. Your recording is transcribed on this iPhone.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Fonts/InstrumentSans-Regular.ttf</string>
 		<string>Fonts/InstrumentSans-Medium.ttf</string>
 		<string>Fonts/InstrumentSans-SemiBold.ttf</string>
 		<string>Fonts/InstrumentSans-Bold.ttf</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.kggreco11.nutrient.logging</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nutrient</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

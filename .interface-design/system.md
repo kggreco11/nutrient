@@ -1,6 +1,6 @@
 # Nutrient design contract
 
-Approved direction: 6 November 2026, following the Unslop / UI Best Practices review. The user approved the workflow proposal and asked that these rules persist as features grow.
+Canonical direction: the user approved the neutral-canvas refinement and explicitly requested it across every native view, area and widget. The checked-in visual reference is [design/canonical/approved-layouts.jpg](../design/canonical/approved-layouts.jpg), with a [cross-screen summary](../design/canonical/README.md). The local interactive study remains artifacts/design-prototypes/next-pass/refinement-board.html. Browser studies remain references, not production UI.
 
 ## Product and character
 
@@ -9,10 +9,10 @@ A nutrition journal for someone logging meals and training toward a weight goal.
 ## Screen composition
 
 - One clear task per screen. Today prioritizes progress, shortfalls, and correcting/logging food. Order: progress, remaining nutrients, food log, water, full nutrient catalog.
-- Today has two aligned rings and three macro bars. Align the circle centers independently of caption wrapping. Accessibility text uses stacked linear progress instead.
-- Expose Trends and Library by name. Measure their intrinsic label widths and adapt the header to available space; keep each navigation label intact. Fall back to navigation below the title, then vertically stacked controls, rather than relying on a text-size threshold. Keep Scan / Log food / Speak in a safe-area action dock, reachable while scrolling. This is an action group, not a bottom tab navigator.
-- Show two shortfalls on Today and link to the full list. Food entries are directly editable; the diary editor remains discoverable.
-- Trends groups frequency/range/nutrient controls ahead of the plot. Default to an explicitly labeled period average over recorded days; inspection changes to a dated value. Preserve daily, weekly and monthly aggregation and exact-value access.
+- Today has two aligned rings and three independently tappable macro tiles, each with its amount, unit, target and progress bar. Align the circle centers independently of caption wrapping. Accessibility text uses stacked linear progress instead.
+- One named top navigation control exposes Today, Trends, Library and Settings in a compact grouped presentation. Destinations and capture methods are separate. Today has one label-sized Log food launcher; it presents Talk, Scan and Type. Home Screen widgets may expose the three direct actions.
+- All assessed shortfalls are available in a horizontal card shelf on Today, deterministically ordered by percent of target, with a visible total and View all. Missing values remain separate. Cards must actually scroll; preview clipping is insufficient. Food entries open detail and an explicit component editor.
+- Trends has one history-window control: 7 days, 4 weeks, 12 months. Explicitly label daily values versus weekly/monthly averages. The nutrient/metric selector has a visible filled control surface. Default to a recorded-day average; inspection changes to a dated value. Preserve exact-value access and missing-data semantics.
 - A chat proposal is the review surface: inspect and edit components there, select meal/date, then explicitly Confirm & log. Preserve grouping and reusable-meal options through disclosure. Each added feature should reduce the distance from intent to a correctable result.
 - A saved recipe shows its portion, compact macro summary, and ingredient grams/calories. Edit mode exposes quantity/unit controls immediately, plus Add, Remove, Save and Cancel. Editing a recipe changes future logs; historical diary snapshots retain their original values.
 
@@ -20,11 +20,11 @@ A nutrition journal for someone logging meals and training toward a weight goal.
 
 Typography: Instrument Sans, selected after comparison with Manrope and Public Sans; Inter is the old baseline. Bundle local font files and licenses. Use `NutrientType.font` for semantic Dynamic Type scaling: body/headline 17 pt, secondary 15 pt, title2 22 pt, title 28 pt, largeTitle 34 pt at default size. Weight and spacing establish hierarchy; values use tabular digits. Keep primary content readable, with wrapping and stacking instead of shrinking essential text. Native system control/chrome typography may remain system-provided.
 
-Colors: use the Field color assets. Background/surface/ink/secondary/rule establish hierarchy; fern is an action/coverage accent, ochre distinguishes calories and supplements, error identifies failures. Quantities remaining use ink, not success green. Retain the light/dark asset variants and check both. Communicate status in words as well as color.
+Colors: neutral near-white canvas in light mode and neutral charcoal canvas in dark mode. FieldBackground #FAFAFA / #121315; FieldSurface #F0F1EF / #252729; FieldSoft #E4EFDF / #2B3A2F; FieldControl #E8EAE6 / #34383A. Green is reserved for the progress surface, selected states and actions. FieldInk, FieldSecondary, FieldFern, FieldOchre and FieldError carry semantic roles. Do not wash the entire app green. Quantities remaining use ink. Check both appearances; communicate status in words as well as color.
 
 Spacing: 4 pt base. `FieldSpace`: tight 4, item 8, controls 12, inset 16, section 24. Related content is closer than separate tasks. Minimum control target 44 pt, with comfortable 52–54 pt ingredient/capture rows. Dynamic Type may grow these minimums.
 
-Depth: surface tones and subtle rules. Reserve the main card for the progress summary; other home sections use spacing and headings. Rounded controls 12 pt, summary card 20 pt, recipe/chat surfaces 16–20 pt. Keep chrome quiet; use solid fills and purposeful SF Symbols.
+Depth: establish groups with surface contrast and spacing rather than chains of divider lines. Filled selectors and tappable tiles visibly identify controls. Rounded controls 12–14 pt, summary and detail surfaces 20–24 pt, record cards 16–18 pt. Keep chrome quiet; use solid fills and purposeful SF Symbols. Meal Log/Edit actions share a compact horizontal row; adapt only when text requires it. Avoid putting every label, metadata line and action into its own vertical section.
 
 ## Information density
 
@@ -39,6 +39,8 @@ Depth: surface tones and subtle rules. Reserve the main card for the progress su
 - Keep phone report overviews compact; open a selected nutrient's chart in detail instead of stacking large plots. Use plain-language reference labels, with specialist terminology explained in the detail view.
 
 ## Nutrition semantics
+
+Target editing belongs only in Settings; daily nutrient and coverage details are read-only. Library preserves All/Food/Meal/Supplement scopes, search, and real creation/editing paths. Daily water uses an explicit volume unit rather than an unspecified glass.
 
 Coverage is a score out of 100: mean of 31 capped nutrient percentages. It is not the fraction of targets met. Display the score and target-completion count separately; explain the scope in coverage details. Macros and calories are separate from the 31 targets.
 
@@ -57,3 +59,11 @@ Build the native target and exercise affected flows with isolated fixtures. Revi
 ## Provenance
 
 Adapted review method: Unslop by Damir Sokolovsky (@heydamir), https://heydamir.design/unslop, CC BY 4.0. Also informed by UI Best Practices and interface-design. The native composition and rules above are the approved Nutrient direction; external example styling does not override them.
+
+## Widget contract
+
+The Home Screen logging widget offers Talk, Scan and Type as direct app entry points using the same neutral surfaces, semantic accents, typography hierarchy and accessible labels. Small layouts may use one Log food entry into the chooser; medium layouts expose all three actions. No camera or microphone starts inside a widget, no private nutrition data or credentials are embedded in URLs, and app confirmation controls diary writes. Widget states must remain legible in light/dark and system-tinted appearances.
+
+## Copy discipline
+
+Every visible line must identify an item, convey a distinct quantity/state, or enable an action. Remove redundant eyebrows, category captions repeated by navigation, ingredient/item counts that do not drive a selection, method subtitles that repeat Talk/Scan/Type, numeric intake/target captions repeated by a gap meter, and duplicate chart denominators. Show serving/weight when it changes the meaning of nutrition; do not echo grams already present in the editable amount. Keep units, dates where needed, partial/unknown markers, actionable errors and accessible control names. Put calculation explanations behind disclosure. Use the native destination menu; browser references use a conventional single-column list without an extra heading or tile grid.

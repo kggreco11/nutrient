@@ -87,9 +87,9 @@ final class MealAudio: @unchecked Sendable {
 }
 
 private enum VoiceFailure: String, Error {
-  case unavailable = "Offline voice input isn’t available in this build. Type your message instead."
+  case unavailable = "Voice unavailable. Type instead."
   case interrupted = "Recording interrupted. Nothing sent. Try again or type."
-  case unclear = "No clear speech detected. Try again closer to the microphone or type."
+  case unclear = "No speech detected. Try again or type."
   case decode = "Couldn’t transcribe that recording. Try again or type."
 }
 
@@ -151,7 +151,7 @@ actor MealRecognizer {
 @MainActor final class MealVoice: ObservableObject {
   enum Phase: String {
     case idle = ""
-    case requesting = "Checking microphone access…"
+    case requesting = "Microphone…"
     case listening = "Listening…"
     case decoding = "Transcribing…"
   }
@@ -191,7 +191,7 @@ actor MealRecognizer {
       guard !Task.isCancelled else { return }
       guard allowed else {
         cancel()
-        error = "Allow microphone access in iPhone Settings or type your message."
+        error = "Allow microphone access in Settings, or type."
         return
       }
       do {
@@ -308,7 +308,7 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
     guard let device = AVCaptureDevice.default(for: .video),
       let input = try? AVCaptureDeviceInput(device: device), capture.canAddInput(input)
     else {
-      DispatchQueue.main.async { self.failed?("Camera is unavailable on this device.") }
+      DispatchQueue.main.async { self.failed?("Camera unavailable.") }
       return
     }
     capture.addInput(input)
@@ -437,7 +437,7 @@ struct NativeLabelResponse: Decodable { let label: NativeLabelDraft }
     guard text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 10 else {
       throw NSError(domain: "Nutrient", code: 1, userInfo: [NSLocalizedDescriptionKey: "No readable label found. Get closer and photograph the full Nutrition Facts panel."])
     }
-    stage = "Filling nutrition facts…"
+    stage = "Reading label…"
     let data = try await NativeBackend().request(["text": text], path: "/api/label")
     try Task.checkCancellation()
     draft = try JSONDecoder().decode(NativeLabelResponse.self, from: data).label

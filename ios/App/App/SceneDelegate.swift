@@ -24,5 +24,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     window.rootViewController = UIHostingController(rootView: NutrientAppView())
     self.window = window
     window.makeKeyAndVisible()
+    if let url = connectionOptions.urlContexts.first?.url {
+      NativeLaunchRouter.shared.handle(url)
+    }
+  }
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    guard let url = URLContexts.first?.url else { return }
+    NativeLaunchRouter.shared.handle(url)
   }
 }
