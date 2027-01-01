@@ -490,11 +490,14 @@ struct NativeToday: View {
           HStack { NativeDestinationMenu(); Spacer(); NutrientWordmark(); Spacer(); Color.clear.frame(width: 60, height: 44) }
             .padding(.horizontal, FieldSpace.inset).background(Color("FieldBackground"))
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-          HStack { Spacer(); Button { capture = true } label: { Label("Log food", systemImage: "plus")
-            .font(NutrientType.font(.headline)).padding(.horizontal, 22).frame(minHeight: 56)
-            .background(nutrientGreen, in: Capsule()).foregroundStyle(nutrientOnGreen) }.buttonStyle(.plain) }
-            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12).background(Color("FieldBackground"))
+        .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
+          Button { capture = true } label: {
+            Label("Log food", systemImage: "plus")
+              .font(NutrientType.font(.headline)).padding(.horizontal, 22).frame(minHeight: 56)
+              .foregroundStyle(nutrientOnGreen)
+              .background { Capsule().fill(nutrientGreen).shadow(color: .black.opacity(0.16), radius: 6, y: 3) }
+              .contentShape(Capsule())
+          }.buttonStyle(.plain).padding(.horizontal, 20).padding(.bottom, 4)
         }
         .sensoryFeedback(.success, trigger: store.logRevision)
         .sheet(isPresented: $capture, onDismiss: openCapture) { NativeCaptureMethods { method in nextCapture = method; capture = false } }
